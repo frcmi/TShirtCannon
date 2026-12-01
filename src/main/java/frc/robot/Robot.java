@@ -37,6 +37,7 @@ import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkMaxConfig;
 
+import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.wpilibj.Compressor;
 import edu.wpi.first.wpilibj.PneumaticsModuleType;
 import edu.wpi.first.wpilibj.XboxController;
@@ -62,7 +63,7 @@ public class Robot extends LoggedRobot {
   
   private final SparkMaxConfig driveConfig = new SparkMaxConfig();
   private final XboxController controller = new XboxController(0);
-  private final TalonFX pivotMotor = new TalonFX(13);
+  private final TalonFX pivotMotor = new TalonFX(15);
   private final TalonFXConfiguration talonFXConfigs = new TalonFXConfiguration()
     .withMotorOutput(
       new MotorOutputConfigs()
@@ -71,27 +72,28 @@ public class Robot extends LoggedRobot {
       )
     .withFeedback(new FeedbackConfigs().withSensorToMechanismRatio(90));
   private Slot0Configs slot0Configs = talonFXConfigs.Slot0
-    .withKG(0.52)
-    .withKS(0.23)
-    .withKP(2.1)
-    .withKD(0.1)
-    .withGravityType(GravityTypeValue.Arm_Cosine)
-    .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
-
-  private Slot1Configs slot1Configs = talonFXConfigs.Slot1
     .withKG(0.23)
-    .withKS(0.23)
-    .withKP(1.8)
-    .withKD(0.1)
+    //.withKS(0.23)
+    .withKP(10)
+    .withKD(1)
     .withGravityType(GravityTypeValue.Arm_Cosine)
     .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
-  private final PositionVoltage m_requestLoaded = new PositionVoltage(0.0).withSlot(0);
-  private final PositionVoltage m_requestUnloaded = new PositionVoltage(0.0).withSlot(1);
 
-  private final double angle1 = -0.005; // Be careful, motor will go straight here on enable
-  private final double angle2 = 0.0;
-  private final double angle3 = 0.0048;
-  private final double angle4 = 0.008;
+  // private Slot1Configs slot1Configs = talonFXConfigs.Slot1
+  //   .withKG(0.23)
+  //   .withKS(0.23)
+  //   .withKP(1.8)
+  //   .withKD(0.1)
+  //   .withGravityType(GravityTypeValue.Arm_Cosine)
+  //   .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
+  private final PositionVoltage positionVoltage = new PositionVoltage(0.0).withSlot(0);
+  //private final PositionVoltage m_requestLoaded = new PositionVoltage(0.0).withSlot(0);
+  //private final PositionVoltage m_requestUnloaded = new PositionVoltage(0.0).withSlot(1);
+
+  private final double angle1 = -0.05; // Be careful, motor will go straight here on enable
+  private final double angle2 = -0.045;
+  private final double angle3 = -0.008;
+  private final double angle4 = 0;
 
   private double setpoint = angle1;
   private double driveDivisor = 1.0;
@@ -129,9 +131,9 @@ public class Robot extends LoggedRobot {
       configled.LED.StripType = StripTypeValue.RGB;
       configled.LED.BrightnessScalar = 1;
       
-      pivotMotor.getConfigurator().apply(talonFXConfigs);
-      pivotMotor.getConfigurator().apply(slot0Configs);
-      pivotMotor.getConfigurator().apply(slot1Configs);
+      pivotMotor.getConfigurator().apply(talonFXConfigs.withSlot0(slot0Configs));
+      //pivotMotor.getConfigurator().apply(slot0Configs);
+      //pivotMotor.getConfigurator().apply(slot1Configs);
 
     }
   
@@ -183,10 +185,10 @@ public class Robot extends LoggedRobot {
     @Override
     public void teleopInit() {
       leds.setControl(new ColorFlowAnimation(8, 19+8).withColor(new RGBWColor(255, 0, 0)));
-      pivotMotor.setPosition(Rotations.of(-0.01));
+      pivotMotor.setPosition(0);
     }
   
-    PositionVoltage currentCommand = m_requestLoaded;
+    //PositionVoltage currentCommand = m_requestLoaded;
 
     /** This function is called periodically during operator control. */
     @Override
@@ -197,12 +199,12 @@ public class Robot extends LoggedRobot {
       } else {
         driveDivisor = 4.0;
       } */
-      // System.out.println(controller.getPOV());
-      // System.out.println(setpoint);
+       System.out.println(controller.getPOV());
+       System.out.println(setpoint);
 
       boolean rightBumper = controller.getRightBumperButton();
       boolean rightTrigger = controller.getRightTriggerAxis() > 0.2;
-      
+   
       if (rightBumper || rightTrigger) {
         if(controller.getPOV() == 0){
           setpoint = angle1;
@@ -217,11 +219,13 @@ public class Robot extends LoggedRobot {
           setpoint = angle4;
         }
 
-        if (rightBumper) {
-          currentCommand = m_requestLoaded;
-        } else {
-          currentCommand = m_requestUnloaded;
-        }
+        //currentCommand = m_requestLoaded;
+
+        // if (rightBumper) {
+        //   currentCommand = m_requestLoaded;
+        // } else {
+        //   currentCommand = m_requestUnloaded;
+        // }
       }
       
       
@@ -250,7 +254,7 @@ public class Robot extends LoggedRobot {
 
       }
       
-      pivotMotor.setControl(currentCommand.withPosition(setpoint));
+      pivotMotor.setControl(positionVoltage.withPosition(setpoint));
 
       // if (controller.getLeftTriggerAxis() > 0.2) {
       //   compressor.enableDigital();
